@@ -29,6 +29,8 @@ jobs:
           CHATWORK_TOKEN: ${{ secrets.CHATWORK_TOKEN }}
           BOARD_PW_ATSUMI: ${{ secrets.BOARD_PW_ATSUMI }}
           BOARD_PW_STAGEON: ${{ secrets.BOARD_PW_STAGEON }}
+          # 会計のチカラの進捗表のしもさん用（12/1〜）。冨山さん用は BOARD_PW_ATSUMI と同じ。未登録ならしもさん用は作らない
+          BOARD_PW_SHIMO: ${{ secrets.BOARD_PW_SHIMO }}
           # YouTube の公開日を Data API で読む（GitHub からは「動画」タブのページが読めないため。11/17〜）
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
@@ -37,6 +39,8 @@ jobs:
           printf '%s' "$CHATWORK_TOKEN" > ~/.config/chatwork/token
           cd src
           python3 board.py --out "$GITHUB_WORKSPACE/dist" > /dev/null 2>&1 || { echo "failed"; exit 1; }
+          # 会計のチカラの進捗表（chikara-a・chikara-s）。失敗しても木村さんのページは出して、最後に失敗にする（メールが届く）
+          python3 chikara_board.py --out "$GITHUB_WORKSPACE/dist" > /dev/null 2>&1 || { echo "chikara failed"; touch "$GITHUB_WORKSPACE/chikara_failed"; }
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,3 +51,5 @@ jobs:
           git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -q -m update
           git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" gh-pages
+      - name: chikara
+        run: test ! -e chikara_failed
